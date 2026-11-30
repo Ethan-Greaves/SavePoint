@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+This file gives Claude Code guidance for working in this repository.
+
+## Project
+
+SavePoint is a game-tracking app: users log games they've played, completed, abandoned or want to play, with ratings, reviews and time-stamped logs. See [README.md](README.md).
+
+**Status: early scaffolding.** The backend was originally a Go `net/http` server (`main.go`, `go.mod`, a JSON welcome message on `:8080`). It is being rewritten as a TypeScript/Node monorepo, and the Go files have been deleted. The client is still the stock Vite + React template. The server is a single Express route, a port of the old Go welcome endpoint.
+
+Requires **Node ≥ 24** (root `engines`). The server runs `.ts` files directly through Node's built-in type stripping, with no build step and no tsx.
+
+## Layout
+
+An npm workspaces monorepo (root [package.json](package.json), `"workspaces": ["client", "server"]`):
+
+- `client/`: React 19 + Vite 8 SPA. Entry is [client/src/main.tsx](client/src/main.tsx), which renders [client/src/App.tsx](client/src/App.tsx) (still template boilerplate).
+- `server/`: Express 5 API. Entry is [server/src/index.ts](server/src/index.ts). `GET /` returns `{ message, status }` on `PORT` (default 8080).
+
+Shared tooling lives at the root:
+
+- [tsconfig.json](tsconfig.json) is the **single** TypeScript config for both workspaces. It covers `client/src/**`, `client/vite.config.ts` and `server/**/*.ts`. It sets `strict`, `noEmit`, `module`/`moduleResolution: NodeNext`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`, `noUnusedLocals` and `noUnusedParameters`. There are no per-workspace tsconfigs.
+- [eslint.config.js](eslint.config.js) is a flat config. It applies the base JS and typescript-eslint recommended rules to all `.ts`/`.tsx`, adds react-hooks and react-refresh rules plus browser globals for `client/**`, and adds Node globals for `server/**`.
+- Shared devDependencies (TypeScript ~6.0, ESLint 10, typescript-eslint, plugins, `@types/node`) are installed at the root.
+- [.gitattributes](.gitattributes) normalises text files to LF. Workspace-specific deps are in each workspace's `package.json`.
+
+## Commands
+
+Run from the repo root:
+
+```sh
+npm install                   # installs all workspaces
+npm run typecheck             # tsc --noEmit -p tsconfig.json (whole repo)
+npm run lint                  # eslint . (whole repo)
+npm run dev:client            # Vite dev server with HMR
+npm run dev:server            # node --watch server/src/index.ts
+npm start -w server           # run the server without watch
+npm run build -w client       # type-check via root tsconfig, then vite build -> client/dist
+npm run preview -w client     # serve the built client
+```
+
+There is no test framework yet.
+
+## Conventions and gotchas
+
+- Everything is ESM (`"type": "module"` at the root and in both workspaces).
+- Because of `verbatimModuleSyntax`, type-only imports must use `import type { ... }`.
+- Relative imports include the extension (e.g. `import App from './App.tsx'`). This is allowed by `allowImportingTsExtensions` and expected under `NodeNext` resolution.
+- Because of `erasableSyntaxOnly` (needed for Node's type stripping), don't use `enum`, `namespace` or constructor parameter properties. Use union types or `as const` objects instead.
+- Type-checking is separate from the Vite build. Vite only transpiles, so run `tsc --noEmit -p tsconfig.json` (or `npm run build -w client`) to catch type errors.
+- The root tsconfig includes `vite/client` and `node` types globally, so server code will also see Vite's ambient types. Keep that in mind if the configs get split again.
+- Formatting isn't consistent yet. `package.json` files, `eslint.config.js` and server code use tabs (server code uses semicolons), while `tsconfig.json` and the Vite template files under `client/` use 2 spaces (and the template uses no semicolons). There is no Prettier config.
