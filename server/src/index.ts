@@ -1,12 +1,12 @@
-import express from 'express';
+import express from "express";
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
 
-app.get('/', (_req, res) => {
+app.get("/", (_req, res) => {
 	res.json({
-		message: 'Welcome to SavePoint API',
-		status: 'running',
+		message: "Welcome to SavePoint API",
+		status: "running",
 	});
 });
 
