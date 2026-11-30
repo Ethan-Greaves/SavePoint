@@ -21,7 +21,9 @@ Shared tooling lives at the root:
 
 - [tsconfig.json](tsconfig.json) is the **single** TypeScript config for both workspaces. It covers `client/src/**`, `client/vite.config.ts` and `server/**/*.ts`. It sets `strict`, `noEmit`, `module`/`moduleResolution: NodeNext`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`, `noUnusedLocals` and `noUnusedParameters`. There are no per-workspace tsconfigs.
 - [eslint.config.js](eslint.config.js) is a flat config. It applies the base JS and typescript-eslint recommended rules to all `.ts`/`.tsx`, adds react-hooks and react-refresh rules plus browser globals for `client/**`, and adds Node globals for `server/**`.
-- Shared devDependencies (TypeScript ~6.0, ESLint 10, typescript-eslint, plugins, `@types/node`) are installed at the root.
+- [.prettierrc](.prettierrc) is the single Prettier config for the whole repo. It uses 2-space indentation (no tabs), single quotes (double in JSX), semicolons, trailing commas, a 100-character line width and LF line endings. Prettier also skips everything in `.gitignore`, and [.prettierignore](.prettierignore) adds `package-lock.json`. ESLint only uses the `recommended` presets, which have no formatting rules, so the two tools don't conflict and `eslint-config-prettier` isn't needed.
+- Shared devDependencies (TypeScript ~6.0, ESLint 10, typescript-eslint, Prettier 3, plugins, `@types/node`) are installed at the root.
+- [.github/workflows/cicd.yml](.github/workflows/cicd.yml) runs CI on every PR and on every push to `main`. It runs on `ubuntu-latest` with Node 24, and its steps are `npm ci`, then `typecheck`, then `lint`, then `format:check`, then `build -w client`. All of them must pass.
 - [.gitattributes](.gitattributes) normalises text files to LF. Workspace-specific deps are in each workspace's `package.json`.
 
 ## Commands
@@ -32,6 +34,8 @@ Run from the repo root:
 npm install                   # installs all workspaces
 npm run typecheck             # tsc --noEmit -p tsconfig.json (whole repo)
 npm run lint                  # eslint . (whole repo)
+npm run format                # prettier --write . (fix formatting)
+npm run format:check          # prettier --check . (what CI runs)
 npm run dev:client            # Vite dev server with HMR
 npm run dev:server            # node --watch server/src/index.ts
 npm start -w server           # run the server without watch
@@ -49,7 +53,7 @@ There is no test framework yet.
 - Because of `erasableSyntaxOnly` (needed for Node's type stripping), don't use `enum`, `namespace` or constructor parameter properties. Use union types or `as const` objects instead.
 - Type-checking is separate from the Vite build. Vite only transpiles, so run `tsc --noEmit -p tsconfig.json` (or `npm run build -w client`) to catch type errors.
 - The root tsconfig includes `vite/client` and `node` types globally, so server code will also see Vite's ambient types. Keep that in mind if the configs get split again.
-- Formatting isn't consistent yet. `package.json` files, `eslint.config.js` and server code use tabs (server code uses semicolons), while `tsconfig.json` and the Vite template files under `client/` use 2 spaces (and the template uses no semicolons). There is no Prettier config.
+- Prettier decides all formatting. Don't hand-format to a different style. After editing files, run `npm run format`, because CI fails if `format:check` finds any file that isn't formatted.
 
 # Role & Coding Boundaries
 

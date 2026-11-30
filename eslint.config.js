@@ -6,23 +6,23 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-   globalIgnores(['dist']),
-   {
-      //global
-      files: ['**/*.{ts,tsx}'],
-      extends: [js.configs.recommended, tseslint.configs.recommended],
-   },
-   {
-      //client
-      files: ['client/**/*.{ts,tsx}'],
-      extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
-      languageOptions: { globals: globals.browser },
-   },
-   {
-      //server
-      files: ['server/**/*.ts'],
-      languageOptions: {
-         globals: globals.node,
-      },
-   },
+  globalIgnores(['dist']),
+  {
+    //global
+    files: ['**/*.{ts,tsx}'],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+  },
+  {
+    //client
+    files: ['client/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    //server
+    files: ['server/**/*.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ]);
