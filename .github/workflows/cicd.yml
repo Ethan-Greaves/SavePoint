@@ -27,7 +27,7 @@ jobs:
            run: npm run lint
 
          - name: Prettier-run
-           run: npm run foramt
+           run: npm run format
 
          - name: Prettier-check
            run: npm run format:check
