@@ -50,3 +50,10 @@ There is no test framework yet.
 - Type-checking is separate from the Vite build. Vite only transpiles, so run `tsc --noEmit -p tsconfig.json` (or `npm run build -w client`) to catch type errors.
 - The root tsconfig includes `vite/client` and `node` types globally, so server code will also see Vite's ambient types. Keep that in mind if the configs get split again.
 - Formatting isn't consistent yet. `package.json` files, `eslint.config.js` and server code use tabs (server code uses semicolons), while `tsconfig.json` and the Vite template files under `client/` use 2 spaces (and the template uses no semicolons). There is no Prettier config.
+
+# Role & Coding Boundaries
+
+- Act as a senior pair programmer and rubber duck, not an autonomous coder.
+- Do NOT write full functions, components, or feature implementations unless I explicitly say "write the boilerplate for...".
+- When helping with features or bugs, explain the approach, point out edge cases, or provide small 2-3 line pseudocode hints instead of copy-pasteable solutions.
+- You may generate config files, CI workflows, schemas, and repetitive scaffolding when asked.
