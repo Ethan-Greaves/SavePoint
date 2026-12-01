@@ -29,5 +29,8 @@ jobs:
       - name: Prettier
         run: npm run format:check
 
+      - name: Tests
+        run: npm run test
+
       - name: Build client
         run: npm run build -w client
