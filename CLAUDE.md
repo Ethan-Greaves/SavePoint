@@ -15,15 +15,19 @@ Requires **Node ≥ 24** (root `engines`). The server runs `.ts` files directly 
 An npm workspaces monorepo (root [package.json](package.json), `"workspaces": ["client", "server"]`):
 
 - `client/`: React 19 + Vite 8 SPA. Entry is [client/src/main.tsx](client/src/main.tsx), which renders [client/src/App.tsx](client/src/App.tsx) (still template boilerplate).
-- `server/`: Express 5 API. Entry is [server/src/index.ts](server/src/index.ts). `GET /` returns `{ message, status }` on `PORT` (default 8080).
+- `server/`: Express 5 API, split across two files:
+  - [server/src/app.ts](server/src/app.ts) builds the Express `app`, registers its routes and exports it. It never calls `listen()`, so tests can import it directly.
+  - [server/src/index.ts](server/src/index.ts) is the entry point. It imports `app` and calls `listen()` on `PORT` (default 8080).
+
+  `GET /` returns `{ message, status }`.
 
 Shared tooling lives at the root:
 
 - [tsconfig.json](tsconfig.json) is the **single** TypeScript config for both workspaces. It covers `client/src/**`, `client/vite.config.ts` and `server/**/*.ts`. It sets `strict`, `noEmit`, `module`/`moduleResolution: NodeNext`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`, `noUnusedLocals` and `noUnusedParameters`. There are no per-workspace tsconfigs.
 - [eslint.config.js](eslint.config.js) is a flat config. It applies the base JS and typescript-eslint recommended rules to all `.ts`/`.tsx`, adds react-hooks and react-refresh rules plus browser globals for `client/**`, and adds Node globals for `server/**`.
 - [.prettierrc](.prettierrc) is the single Prettier config for the whole repo. It uses 2-space indentation (no tabs), single quotes (double in JSX), semicolons, trailing commas, a 100-character line width and LF line endings. Prettier also skips everything in `.gitignore`, and [.prettierignore](.prettierignore) adds `package-lock.json`. ESLint only uses the `recommended` presets, which have no formatting rules, so the two tools don't conflict and `eslint-config-prettier` isn't needed.
-- Shared devDependencies (TypeScript ~6.0, ESLint 10, typescript-eslint, Prettier 3, plugins, `@types/node`) are installed at the root.
-- [.github/workflows/cicd.yml](.github/workflows/cicd.yml) runs CI on every PR and on every push to `main`. It runs on `ubuntu-latest` with Node 24, and its steps are `npm ci`, then `typecheck`, then `lint`, then `format:check`, then `build -w client`. All of them must pass.
+- Shared devDependencies (TypeScript ~6.0, ESLint 10, typescript-eslint, Prettier 3, Vitest 5, plugins, `@types/node`) are installed at the root. supertest and `@types/supertest` are devDependencies of `server/`.
+- [.github/workflows/cicd.yml](.github/workflows/cicd.yml) runs CI on every PR and on every push to `main`. It runs on `ubuntu-latest` with Node 24, and its steps are `npm ci`, then `typecheck`, then `lint`, then `format:check`, then `test`, then `build -w client`. All of them must pass.
 - [.gitattributes](.gitattributes) normalises text files to LF. Workspace-specific deps are in each workspace's `package.json`.
 
 ## Commands
@@ -36,6 +40,8 @@ npm run typecheck             # tsc --noEmit -p tsconfig.json (whole repo)
 npm run lint                  # eslint . (whole repo)
 npm run format                # prettier --write . (fix formatting)
 npm run format:check          # prettier --check . (what CI runs)
+npm test                      # vitest run (all *.test.ts files, run once)
+npx vitest                    # Vitest in watch mode
 npm run dev:client            # Vite dev server with HMR
 npm run dev:server            # node --watch server/src/index.ts
 npm start -w server           # run the server without watch
@@ -43,7 +49,14 @@ npm run build -w client       # type-check via root tsconfig, then vite build ->
 npm run preview -w client     # serve the built client
 ```
 
-There is no test framework yet.
+## Testing
+
+- [Vitest](https://vitest.dev) runs from the repo root. There's no Vitest config yet, so it uses the defaults: it finds every `*.test.ts` file and skips `node_modules`.
+- Test files sit next to the code they test, e.g. [server/src/sanity.test.ts](server/src/sanity.test.ts).
+- Import `describe`, `test` and `expect` from `'vitest'` explicitly. Globals aren't enabled, and no ambient test types are configured.
+- Server tests use supertest: `request(app).get('/')`. supertest calls the exported `app` from `app.ts` without opening a real port.
+- Test files are covered by the root tsconfig, so `npm run typecheck` checks them too.
+- There are no client tests yet. When you add some, add a Vitest config that uses `test.projects`, so server tests run in the `node` environment and client tests run in `jsdom` or `happy-dom`.
 
 ## Conventions and gotchas
 
